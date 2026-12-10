@@ -19,7 +19,13 @@ export function createSidebar(session: SessionManager, router: Router): HTMLElem
     nav.append(link);
   }
   const select = aside.querySelector<HTMLSelectElement>("[data-entity]")!;
-  select.addEventListener("change", async () => { await session.switchEntity(select.value); router.navigate("/accounts"); });
+  // Switching clears the session at once, so navigating now only moves the URL; the new company
+  // then renders Accounts once instead of first loading the page that was open.
+  select.addEventListener("change", async () => {
+    const switching = session.switchEntity(select.value);
+    router.navigate("/accounts");
+    await switching;
+  });
   aside.querySelector<HTMLButtonElement>("[data-refresh]")!.addEventListener("click", () => void (session.snapshot().ready ? session.refresh() : session.reconnect()));
   session.subscribe((state) => updateSidebar(aside, state));
   router.subscribe(({ path }) => aside.querySelectorAll<HTMLAnchorElement>(".nav-item").forEach((link) => link.classList.toggle("is-active", path === link.pathname || path.startsWith(`${link.pathname}/`))));

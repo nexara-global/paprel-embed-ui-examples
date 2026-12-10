@@ -59,6 +59,8 @@ export class App {
 
   private renderRoute(path: string, query: URLSearchParams): void {
     if (path === "/") { this.router.navigate("/accounts", true); return; }
+    // Until the session opens there is no surface to show; renderSession renders the route then.
+    if (!this.session.snapshot().ready) return;
     const { element } = renderPage(path, query, this.session.snapshot().company?.currency);
     if (!element.childNodes.length) { this.router.navigate("/accounts", true); return; }
     const header = this.workspace.querySelector<HTMLElement>(".topbar")!;
@@ -105,9 +107,10 @@ export class App {
       }
       this.workspace.append(this.status);
     } else {
-      this.workspace.append(this.expiredBanner, this.surface);
+      // Render before attaching, so a page from the previous entity is never connected and loaded.
       const route = this.router.current();
       this.renderRoute(route.path, route.query);
+      this.workspace.append(this.expiredBanner, this.surface);
     }
   }
 
