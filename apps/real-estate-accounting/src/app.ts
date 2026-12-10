@@ -1,11 +1,20 @@
 import "@paprel/embed-accounting";
 import "@paprel/embed-reports";
+import type { PaprelCreateRecordRequestedDetail } from "@paprel/embed-core";
 import { connectPaprelEvents } from "./paprel/events";
 import { embedElement } from "./paprel/elements";
 import { renderPage, titleFor } from "./pages/pages";
 import { Router } from "./router";
 import { SessionManager, type SessionState } from "./session/session-manager";
 import { createSidebar } from "./shell/sidebar";
+
+const RECORD_LABELS: Record<string, string> = {
+  invoice_payment: "Invoice payment",
+  bill_payment: "Bill payment",
+  credit_note_refund: "Credit note refund",
+  expense: "Expense",
+  journal_entry: "Journal entry",
+};
 
 export class App {
   private router = new Router();
@@ -40,6 +49,7 @@ export class App {
       notify: (message) => this.showSuccess(message),
       openTransactionMatches: (id) => this.openMatchDrawer(id),
       transactionResolved: () => this.resolveTransaction(),
+      createRecord: (detail) => this.openRecordDrawer(detail),
     });
     this.router.subscribe(({ path, query }) => this.renderRoute(path, query));
     this.session.subscribe((state) => this.renderSession(state));
@@ -162,6 +172,55 @@ export class App {
     this.drawer.replaceChildren(header, body);
     this.drawer.hidden = false;
     this.drawer.setAttribute("aria-label", "Suggested transaction matches");
+    close.focus();
+  }
+
+  /** Where a partner opens its own form for the record, prefilled from the bank line. */
+  private openRecordDrawer(detail: PaprelCreateRecordRequestedDetail): void {
+    const label = RECORD_LABELS[detail.recordType] ?? detail.recordType;
+    const { transaction } = detail;
+    const header = document.createElement("header");
+    const title = document.createElement("div");
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = "New record";
+    const heading = document.createElement("h2");
+    heading.textContent = label;
+    title.append(eyebrow, heading);
+    const close = document.createElement("button");
+    close.className = "drawer-close";
+    close.type = "button";
+    close.setAttribute("aria-label", `Close new ${label.toLowerCase()}`);
+    close.textContent = "×";
+    close.addEventListener("click", () => this.closeMatchDrawer());
+    header.append(title, close);
+
+    const facts = document.createElement("dl");
+    facts.className = "record-facts";
+    const rows: Array<[string, string | null | undefined]> = [
+      ["Date", transaction.date],
+      ["Amount", transaction.amount ? `${transaction.amount} ${transaction.currency ?? ""}`.trim() : null],
+      ["Payee", transaction.payee],
+      ["Description", transaction.description],
+      ["Reference", transaction.reference],
+    ];
+    for (const [term, value] of rows) {
+      if (!value) continue;
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      facts.append(dt, dd);
+    }
+    const note = document.createElement("p");
+    note.className = "record-note";
+    note.textContent = `Your product opens its own ${label.toLowerCase()} form here, prefilled from this bank line. Once the record is saved, reconcile the line from the queue.`;
+    const body = document.createElement("div");
+    body.className = "match-drawer-body";
+    body.append(facts, note);
+    this.drawer.replaceChildren(header, body);
+    this.drawer.hidden = false;
+    this.drawer.setAttribute("aria-label", `New ${label.toLowerCase()}`);
     close.focus();
   }
 

@@ -8,9 +8,9 @@
     "test": "node --experimental-strip-types --test server/*.test.ts"
   },
   "dependencies": {
-    "@paprel/embed-accounting": "0.1.0-beta.1",
-    "@paprel/embed-core": "0.1.0-beta.1",
-    "@paprel/embed-reports": "0.1.0-beta.1"
+    "@paprel/embed-accounting": "0.1.0-beta.2",
+    "@paprel/embed-core": "0.1.0-beta.2",
+    "@paprel/embed-reports": "0.1.0-beta.2"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
