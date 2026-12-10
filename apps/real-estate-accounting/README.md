@@ -58,6 +58,12 @@ The `default` key always reads `APP_CONNECT_CLIENT_ID` and `APP_CONNECT_CLIENT_S
 
 When someone picks a company in the switcher, the app asks your token route for that company's token and reconnects the embedded components. A production route must check that the signed-in user may access the company before issuing a token.
 
+## Bank reconciliation
+
+Open **Banking** and an account. **To reconcile** shows each bank line beside the record its bank rules propose; **Statements** reconciles a period against the bank statement and signs it off.
+
+The embed has no record forms. When a line has no record, **Create** emits `paprel:create-record-requested` with the record type and the line's date, signed amount, currency, payee and reference. This app opens a drawer in its place (`openRecordDrawer` in `src/app.ts`); a real product opens its own form there, prefilled from the line, and the line is reconciled once the record exists.
+
 ## Tests
 
 ```bash

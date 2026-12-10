@@ -1,10 +1,16 @@
-import type { PaprelOperationSuccessDetail, PaprelResourceOpenDetail, PaprelViewChangeDetail } from "@paprel/embed-core";
+import type {
+  PaprelCreateRecordRequestedDetail,
+  PaprelOperationSuccessDetail,
+  PaprelResourceOpenDetail,
+  PaprelViewChangeDetail,
+} from "@paprel/embed-core";
 import type { Router } from "../router";
 
 type PaprelEventHandlers = {
   notify(message: string): void;
   openTransactionMatches(id: string): void;
   transactionResolved(): void;
+  createRecord(detail: PaprelCreateRecordRequestedDetail): void;
 };
 
 export function connectPaprelEvents(root: HTMLElement, router: Router, handlers: PaprelEventHandlers): () => void {
@@ -43,10 +49,13 @@ export function connectPaprelEvents(root: HTMLElement, router: Router, handlers:
     const id = String(journal.anchor_id ?? journal.id ?? "");
     router.navigate(id ? `/journals/${id}` : "/journals");
   };
+  // The embed has no record forms: the host opens its own, prefilled from the bank line.
+  const createRecord = (event: Event) => handlers.createRecord((event as CustomEvent<PaprelCreateRecordRequestedDetail>).detail);
   const operationSuccess = (event: Event) => handlers.notify((event as CustomEvent<PaprelOperationSuccessDetail>).detail.message);
   const listeners: Array<[string, EventListener]> = [
     ["paprel:resource-open", resourceOpen as EventListener], ["paprel:view-change", viewChange as EventListener],
     ["paprel:operation-success", operationSuccess as EventListener],
+    ["paprel:create-record-requested", createRecord as EventListener],
     ["account-action", accountAction as EventListener], ["account-saved", accountSaved as EventListener],
     ["journal-action", journalAction as EventListener], ["journal-saved", journalSaved as EventListener],
     ["journal-deleted", () => router.navigate("/journals")],
